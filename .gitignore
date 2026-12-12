@@ -44,7 +44,14 @@ app.*.map.json
 
 # Office lock files and local design/prompt inputs are not application source
 ~$*
+~WRL*.tmp
 /Design document.docx
 /Design document.pdf
 /Prompt.docx
 /UI.png
+
+# Local Android signing credentials
+**/key.properties
+*.jks
+*.keystore
+*.p12
