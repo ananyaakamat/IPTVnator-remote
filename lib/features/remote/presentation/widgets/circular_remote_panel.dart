@@ -12,6 +12,7 @@ class CircularRemotePanel extends StatelessWidget {
     required this.onVolumeDown,
     required this.onMute,
     required this.onVolumeUp,
+    required this.onInformation,
     required this.onSettings,
     required this.supportsVolume,
     required this.muted,
@@ -24,6 +25,7 @@ class CircularRemotePanel extends StatelessWidget {
   final VoidCallback onVolumeDown;
   final VoidCallback onMute;
   final VoidCallback onVolumeUp;
+  final VoidCallback onInformation;
   final VoidCallback onSettings;
   final bool supportsVolume;
   final bool muted;
@@ -39,9 +41,22 @@ class CircularRemotePanel extends StatelessWidget {
             constraints.maxWidth - 16,
             constraints.maxHeight - 8,
           );
+          final innerRadius = diameter * 0.26 / 2;
+          final outerRadius = diameter / 2;
+          final controlRadius = (innerRadius + outerRadius) / 2;
           return Stack(
             alignment: Alignment.center,
             children: [
+              Positioned(
+                top: -4,
+                left: -4,
+                child: IconButton(
+                  tooltip: 'Information',
+                  onPressed: onInformation,
+                  icon: const Icon(Icons.info_outline),
+                  color: AppColors.secondaryText,
+                ),
+              ),
               Positioned(
                 top: -4,
                 right: -4,
@@ -77,42 +92,50 @@ class CircularRemotePanel extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Align(
-                      alignment: const Alignment(0, -0.57),
-                      child: _PadButton(
-                        text: 'CH ↑',
-                        onPressed: onChannelUp,
-                        busy: busy,
-                        large: true,
+                    Center(
+                      child: Transform.translate(
+                        offset: Offset(0, -controlRadius),
+                        child: _PadButton(
+                          text: 'CH ↑',
+                          onPressed: onChannelUp,
+                          busy: busy,
+                          large: true,
+                        ),
                       ),
                     ),
-                    Align(
-                      alignment: const Alignment(0, 0.57),
-                      child: _PadButton(
-                        text: 'CH ↓',
-                        onPressed: onChannelDown,
-                        busy: busy,
-                        large: true,
+                    Center(
+                      child: Transform.translate(
+                        offset: Offset(0, controlRadius),
+                        child: _PadButton(
+                          text: 'CH ↓',
+                          onPressed: onChannelDown,
+                          busy: busy,
+                          large: true,
+                        ),
                       ),
                     ),
-                    Align(
-                      alignment: const Alignment(-0.57, 0),
-                      child: _PadButton(
-                        icon: Icons.volume_down_rounded,
-                        onPressed: onVolumeDown,
-                        enabled: supportsVolume,
-                        busy: busy,
-                        tooltip: 'Volume down',
+                    Center(
+                      child: Transform.translate(
+                        offset: Offset(-controlRadius, 0),
+                        child: _PadButton(
+                          icon: Icons.volume_down_rounded,
+                          onPressed: onVolumeDown,
+                          enabled: supportsVolume,
+                          busy: busy,
+                          tooltip: 'Volume down',
+                        ),
                       ),
                     ),
-                    Align(
-                      alignment: const Alignment(0.57, 0),
-                      child: _PadButton(
-                        icon: Icons.volume_up_rounded,
-                        onPressed: onVolumeUp,
-                        enabled: supportsVolume,
-                        busy: busy,
-                        tooltip: 'Volume up',
+                    Center(
+                      child: Transform.translate(
+                        offset: Offset(controlRadius, 0),
+                        child: _PadButton(
+                          icon: Icons.volume_up_rounded,
+                          onPressed: onVolumeUp,
+                          enabled: supportsVolume,
+                          busy: busy,
+                          tooltip: 'Volume up',
+                        ),
                       ),
                     ),
                     Container(
@@ -176,11 +199,11 @@ class _PadButton extends StatelessWidget {
             text!,
             style: TextStyle(
               color: AppColors.primaryText,
-              fontSize: large ? 15 : 25,
+              fontSize: large ? 22.5 : 37.5,
               fontWeight: FontWeight.w700,
             ),
           )
-        : Icon(icon, size: 29, color: AppColors.primaryText);
+        : Icon(icon, size: 43.5, color: AppColors.primaryText);
     return IconButton(
       tooltip: tooltip,
       onPressed: enabled && !busy ? onPressed : null,

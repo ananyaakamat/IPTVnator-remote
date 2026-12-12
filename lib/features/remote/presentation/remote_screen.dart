@@ -10,6 +10,7 @@ import '../data/remote_settings_store.dart';
 import '../state/remote_controller.dart';
 import 'widgets/circular_remote_panel.dart';
 import 'widgets/connection_settings_dialog.dart';
+import 'widgets/information_dialog.dart';
 import 'widgets/now_playing_panel.dart';
 import 'widgets/numeric_keypad_panel.dart';
 import 'widgets/status_footer.dart';
@@ -94,6 +95,11 @@ class _RemoteScreenState extends State<RemoteScreen>
     }
   }
 
+  Future<void> _showInformation() => showDialog<void>(
+        context: context,
+        builder: (context) => const InformationDialog(),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Consumer<RemoteController>(
@@ -133,6 +139,7 @@ class _RemoteScreenState extends State<RemoteScreen>
                         onVolumeDown: controller.volumeDown,
                         onMute: controller.toggleMute,
                         onVolumeUp: controller.volumeUp,
+                        onInformation: _showInformation,
                         onSettings: () => _openSettings(controller),
                         supportsVolume: controller.supportsVolume,
                         muted: controller.status?.muted == true,

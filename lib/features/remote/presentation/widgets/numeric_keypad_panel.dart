@@ -27,6 +27,55 @@ class NumericKeypadPanel extends StatelessWidget {
   final VoidCallback onSubmit;
   final VoidCallback onRecall;
 
+  Widget _channelNumberDisplay(BuildContext context) {
+    const displayStyle = TextStyle(
+      color: AppColors.secondaryText,
+      fontSize: 16,
+      fontWeight: FontWeight.w500,
+    );
+    if (input.isEmpty) {
+      return Text(
+        '–   –   –   –',
+        key: const ValueKey('channel-number-display'),
+        style: displayStyle.copyWith(letterSpacing: 1.5),
+      );
+    }
+
+    final inheritedStyle = DefaultTextStyle.of(context).style;
+    final measurementStyle =
+        inheritedStyle.merge(displayStyle).copyWith(letterSpacing: 1.5);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final painter = TextPainter(
+      text: TextSpan(text: '0   0', style: measurementStyle),
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+    )..layout();
+    final firstDigit = painter
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 1),
+        )
+        .single;
+    final secondDigit = painter
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 4, extentOffset: 5),
+        )
+        .single;
+    final digitGap = (secondDigit.left - firstDigit.right) / 2;
+    painter.dispose();
+
+    return Row(
+      key: const ValueKey('channel-number-display'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var index = 0; index < input.length; index++) ...[
+          if (index > 0) SizedBox(width: digitGap),
+          Text(input[index],
+              style: measurementStyle.copyWith(letterSpacing: 0)),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return RemotePanel(
@@ -57,19 +106,7 @@ class NumericKeypadPanel extends StatelessWidget {
                 style: BorderStyle.solid,
               ),
             ),
-            child: Text(
-              List<String>.generate(
-                4,
-                (index) => index < input.length ? input[index] : '–',
-              ).join('   '),
-              key: const ValueKey('channel-number-display'),
-              style: const TextStyle(
-                color: AppColors.secondaryText,
-                fontSize: 16,
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child: _channelNumberDisplay(context),
           ),
           SizedBox(height: 7 * scale),
           Expanded(

@@ -2,12 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:iptvnator_remote/app/theme/app_theme.dart';
 import 'package:iptvnator_remote/features/remote/data/iptvnator_api_client.dart';
 import 'package:iptvnator_remote/features/remote/state/remote_controller.dart';
 import 'package:iptvnator_remote/features/remote/presentation/remote_screen.dart';
 import 'package:iptvnator_remote/features/remote/presentation/widgets/remote_panel.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+double _digitGap(String text, TextStyle style, TextScaler textScaler) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+  )..layout();
+  final firstDigit = painter
+      .getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 1),
+      )
+      .single;
+  final secondDigit = painter
+      .getBoxesForSelection(
+        TextSelection(baseOffset: text.length - 1, extentOffset: text.length),
+      )
+      .single;
+  return secondDigit.left - firstDigit.right;
+}
 
 Widget _remoteApp({
   bool supportsVolume = true,
@@ -45,6 +65,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('NOW PLAYING'), findsOneWidget);
+    expect(find.byTooltip('Information'), findsOneWidget);
     expect(find.byTooltip('Connection settings'), findsOneWidget);
     expect(find.text('CHANNEL NUMBER'), findsOneWidget);
     final nowPlayingPanel = tester.getSize(
@@ -144,7 +165,16 @@ void main() {
 
     await tester.tap(find.text('3'));
     await tester.pump();
-    expect(find.text('3   –   –   –'), findsOneWidget);
+    expect(
+      tester
+          .widget<Row>(find.byKey(const ValueKey('channel-number-display')))
+          .children
+          .whereType<Text>()
+          .single
+          .data,
+      '3',
+    );
+    expect(find.textContaining('–'), findsNothing);
 
     var enabledOkButton = tester.widget<TextButton>(
       find.ancestor(
@@ -165,6 +195,78 @@ void main() {
       ),
     );
     expect(enabledOkButton.onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('channel number display contains only entered digits', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_remoteApp());
+    await tester.pumpAndSettle();
+
+    for (final digit in ['1', '2', '3', '4']) {
+      await tester.tap(find.text(digit));
+      await tester.pump();
+    }
+
+    final numberDisplay = find.byKey(const ValueKey('channel-number-display'));
+    final numberRow = tester.widget<Row>(numberDisplay);
+    final digits =
+        numberRow.children.whereType<Text>().map((text) => text.data);
+    expect(digits.join(), '1234');
+    expect(
+        find.descendant(of: numberDisplay, matching: find.textContaining('–')),
+        findsNothing);
+    final inheritedStyle = DefaultTextStyle.of(tester.element(numberDisplay))
+        .style
+        .merge(
+          const TextStyle(
+            color: AppColors.secondaryText,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        )
+        .copyWith(letterSpacing: 1.5);
+    final oldGap = _digitGap(
+      '0   0',
+      inheritedStyle,
+      MediaQuery.textScalerOf(tester.element(numberDisplay)),
+    );
+    final displayedGap = numberRow.children.whereType<SizedBox>().first.width!;
+    expect(displayedGap, closeTo(oldGap / 2, 0.01));
+  });
+
+  testWidgets('information popup explains setup, volume, and recall', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_remoteApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Information'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('IPTVnator Remote – Information'), findsOneWidget);
+    expect(find.text('1. Network Requirements'), findsOneWidget);
+    expect(find.text('2. IPTVnator Desktop Configuration'), findsOneWidget);
+    expect(
+        find.text('3. Volume Control – Important Information'), findsOneWidget);
+    expect(find.text('Global Favorites limitation'), findsOneWidget);
+    expect(
+      find.textContaining('not a problem with IPTVnator Remote'),
+      findsOneWidget,
+    );
+    expect(find.text('4. RECALL Button'), findsOneWidget);
+    expect(find.text('CLOSE'), findsOneWidget);
+    expect(find.byType(SingleChildScrollView), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -255,5 +357,76 @@ void main() {
     expect(volumeUp.onPressed, isNull);
     expect(volumeDown.onPressed, isNull);
     expect(mute.onPressed, isNull);
+  });
+
+  testWidgets('channel and volume controls align at the ring midpoint', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_remoteApp());
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.volume_down_rounded)).size,
+      43.5,
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.volume_up_rounded)).size,
+      43.5,
+    );
+    expect(
+      tester.widget<Text>(find.text('CH ↑')).style!.fontSize,
+      22.5,
+    );
+    final circles = find.byWidgetPredicate((widget) {
+      if (widget is! Container) return false;
+      final decoration = widget.decoration;
+      return decoration is BoxDecoration &&
+          decoration.shape == BoxShape.circle &&
+          decoration.gradient is RadialGradient;
+    });
+    expect(circles, findsNWidgets(2));
+    final outerCircle = circles.first;
+    final innerCircle = circles.last;
+    final center = tester.getCenter(outerCircle);
+    final outerRadius = tester.getSize(outerCircle).width / 2;
+    final innerRadius = tester.getSize(innerCircle).width / 2;
+    final expectedRadius = (innerRadius + outerRadius) / 2;
+
+    final controls = {
+      const Offset(0, -1): find
+          .ancestor(
+            of: find.text('CH ↑'),
+            matching: find.byType(IconButton),
+          )
+          .first,
+      const Offset(0, 1): find
+          .ancestor(
+            of: find.text('CH ↓'),
+            matching: find.byType(IconButton),
+          )
+          .first,
+      const Offset(-1, 0): find
+          .ancestor(
+            of: find.byTooltip('Volume down'),
+            matching: find.byType(IconButton),
+          )
+          .first,
+      const Offset(1, 0): find
+          .ancestor(
+            of: find.byTooltip('Volume up'),
+            matching: find.byType(IconButton),
+          )
+          .first,
+    };
+    for (final entry in controls.entries) {
+      final actual = tester.getCenter(entry.value);
+      final expected = center + entry.key * expectedRadius;
+      expect((actual - expected).distance, lessThan(0.1));
+    }
   });
 }
